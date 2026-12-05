@@ -5,22 +5,40 @@ const particles=Array.from({length:500},()=>({x:Math.random()*W,y:Math.random()*
 let paused=false,t=0,last=0;
 const lamps=[[116,142,52],[239,208,29],[386,231,20],[432,242,14]];
 // Small pixel sprite, animated independently of the weather.
-const catFrames=[
-["..#..#..","..####..","..####..","...###..",".######.","########",".##..##."],
-["..#..#..","..####..","..####..","...###..",".######.","########","..##.##."],
-["..#..#..","..####..","..####..","...###..",".######.","########",".##.##.."]
+// Side-profile cat with articulated legs and a curved tail.
+const catBody=[
+"..............#..#.",
+"..............####.",
+".............#####.",
+".............######",
+"......###########..",
+"....############...",
+"...#############...",
+"...############....",
+"....###.....###...."
 ];
 function drawCat(){
  const cycle=t%42, walking=cycle<18||cycle>24;
  const progress=cycle<18?cycle/18:cycle<24?1:1-(cycle-24)/18;
  const x=Math.round(365+progress*150),y=Math.round(359-progress*26);
- const frame=catFrames[walking?Math.floor(t*5)%3:0];
+ const step=walking?Math.floor(t*6)%4:0;
  ctx.save();ctx.translate(x,y);if(cycle>=24)ctx.scale(-1,1);
- ctx.fillStyle='rgba(8,19,37,.28)';ctx.fillRect(-3,12,22,3);
- ctx.fillStyle='#111827';
- frame.forEach((row,j)=>[...row].forEach((p,i)=>{if(p==='#')ctx.fillRect(i*2,j*2,2,2)}));
- const tail=Math.round(Math.sin(t*2)*3);
- ctx.fillRect(-5,9,7,2);ctx.fillRect(-7,5+tail,2,6);ctx.restore();
+ ctx.fillStyle='rgba(8,19,37,.25)';ctx.fillRect(-4,17,29,2);
+ const pixel=(x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(x*1.5,y*1.5,1.5,1.5)};
+ const dark='#101a2b', edge='#25354b';
+ catBody.forEach((row,j)=>[...row].forEach((p,i)=>{if(p==='#')pixel(i,j,pixelColor(i,j))}));
+ function pixelColor(i,j){return j===4&&i<13||j===1?edge:dark;}
+ // Opposite leg pairs alternate in a four-beat walking cycle.
+ for(const [hip,phase] of [[5,0],[7,2],[12,2],[14,0]]){
+ const shift=walking?[0,1,0,-1][(step+phase)%4]:0;
+ const lift=walking&&(step+phase)%4===1?1:0;
+ pixel(hip,8,dark);pixel(hip,9,dark);pixel(hip+shift,10-lift,dark);pixel(hip+shift,11-lift,dark);pixel(hip+shift+1,11-lift,dark);
+ }
+ // Raised tail curves back from the rump.
+ const sway=Math.round(Math.sin(t*2)*1.5);
+ for(const [a,b] of [[3,5],[2,5],[1,4],[0,3],[-1,2],[-1,1],[-1+sway,0],[-1+sway,-1]])pixel(a,b,dark);
+ pixel(16,2,'#b3a477');
+ ctx.restore();
 }
 function render(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(!paused)t+=dt;ctx.clearRect(0,0,W,H);
 for(const [x,y,r] of lamps){const glow=ctx.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,'rgba(255,190,85,'+(.10+.045*Math.sin(t*2+x)+.015*Math.sin(t*7+x))+')');glow.addColorStop(1,'rgba(255,170,60,0)');ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);}

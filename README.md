@@ -12,7 +12,7 @@ Run `python3 -m http.server 8000` and open http://localhost:8000.
 
 ## Artwork
 
-Place the approved landscape image at `assets/winter-solitude.png`.
+Place the approved landscape image at `winter-solitude.png`.
 
 ## Deployment
 
@@ -27,4 +27,4 @@ In Settings > Pages, select Deploy from a branch, main, / (root).
 
 ## Status
 
-Early prototype. Artwork upload and browser verification are pending.
+Version 0.5.0 integrates the 24-frame cat atlas (`cat-sprites.png`), ambient behavior cycle and fading paw prints. Mobile verification is pending.

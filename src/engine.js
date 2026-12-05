@@ -14,8 +14,8 @@ function drawCat(){
  const outbound=cycle<18, inbound=cycle>=38;
  const walking=outbound||inbound;
  const progress=outbound?cycle/18:inbound?1-(cycle-38)/18:1;
- const x=Math.round(365+progress*150),y=Math.round(378-progress*26);
- let row=0,frame=Math.floor(t*8)%8;
+ const x=365+progress*150,y=378-progress*26;
+ let row=0,frame=Math.floor((outbound?cycle:cycle-38)*4)%8;
  if(!walking){
    if(cycle<24){row=1;frame=Math.floor((cycle-18)*2)%4;}
    else if(cycle<27){row=3;frame=Math.min(3,Math.floor((cycle-24)*1.5));}
@@ -28,7 +28,7 @@ function drawCat(){
  for(const p of tracks){ctx.fillStyle='rgba(25,49,82,'+(.45*(1-(t-p.t)/22))+')';ctx.fillRect(p.x-2,p.y-1,3,2);ctx.fillRect(p.x+2,p.y+2,2,1);}
  if(!catAtlas.complete||!catAtlas.naturalWidth)return;
  ctx.save();ctx.translate(x,y);if(inbound)ctx.scale(-1,1);
- ctx.imageSmoothingEnabled=false;
+ ctx.imageSmoothingEnabled=true;
  const w=48,h=42;
  ctx.drawImage(catAtlas,frame*64,row*56,64,56,-w/2,-h,w,h);
  ctx.restore();

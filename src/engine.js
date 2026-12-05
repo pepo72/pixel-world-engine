@@ -4,40 +4,33 @@ const W=824,H=464;canvas.width=W;canvas.height=H;
 const particles=Array.from({length:500},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random(),phase:Math.random()*6.28}));
 let paused=false,t=0,last=0;
 const lamps=[[116,142,52],[239,208,29],[386,231,20],[432,242,14]];
-// Small pixel sprite, animated independently of the weather.
-// Side-profile cat with articulated legs and a curved tail.
-const catBody=[
-"..............#..#.",
-"..............####.",
-".............#####.",
-".............######",
-"......###########..",
-"....############...",
-"...#############...",
-"...############....",
-"....###.....###...."
-];
+// Sprite atlas: 8 columns, 5 rows, 64 x 56 pixels per frame.
+const catAtlas=new Image();
+catAtlas.src='cat-sprites.png?v=050';
+const tracks=[];
+let lastPrint=-Infinity;
 function drawCat(){
- const cycle=t%42, walking=cycle<18||cycle>24;
- const progress=cycle<18?cycle/18:cycle<24?1:1-(cycle-24)/18;
- const x=Math.round(365+progress*150),y=Math.round(359-progress*26);
- const step=walking?Math.floor(t*6)%4:0;
- ctx.save();ctx.translate(x,y);if(cycle>=24)ctx.scale(-1,1);
- ctx.fillStyle='rgba(8,19,37,.25)';ctx.fillRect(-4,17,29,2);
- const pixel=(x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(x*1.5,y*1.5,1.5,1.5)};
- const dark='#101a2b', edge='#25354b';
- catBody.forEach((row,j)=>[...row].forEach((p,i)=>{if(p==='#')pixel(i,j,pixelColor(i,j))}));
- function pixelColor(i,j){return j===4&&i<13||j===1?edge:dark;}
- // Opposite leg pairs alternate in a four-beat walking cycle.
- for(const [hip,phase] of [[5,0],[7,2],[12,2],[14,0]]){
- const shift=walking?[0,1,0,-1][(step+phase)%4]:0;
- const lift=walking&&(step+phase)%4===1?1:0;
- pixel(hip,8,dark);pixel(hip,9,dark);pixel(hip+shift,10-lift,dark);pixel(hip+shift,11-lift,dark);pixel(hip+shift+1,11-lift,dark);
+ const cycle=t%56;
+ const outbound=cycle<18, inbound=cycle>=38;
+ const walking=outbound||inbound;
+ const progress=outbound?cycle/18:inbound?1-(cycle-38)/18:1;
+ const x=Math.round(365+progress*150),y=Math.round(378-progress*26);
+ let row=0,frame=Math.floor(t*8)%8;
+ if(!walking){
+   if(cycle<24){row=1;frame=Math.floor((cycle-18)*2)%4;}
+   else if(cycle<27){row=3;frame=Math.min(3,Math.floor((cycle-24)*1.5));}
+   else if(cycle<33){row=3;frame=3;}
+   else if(cycle<36){row=4;frame=Math.min(3,Math.floor((cycle-33)*1.5));}
+   else{row=2;frame=Math.floor(t*2)%4;}
  }
- // Raised tail curves back from the rump.
- const sway=Math.round(Math.sin(t*2)*1.5);
- for(const [a,b] of [[3,5],[2,5],[1,4],[0,3],[-1,2],[-1,1],[-1+sway,0],[-1+sway,-1]])pixel(a,b,dark);
- pixel(16,2,'#b3a477');
+ if(walking&&!paused&&t-lastPrint>.55){tracks.push({x,y,t});lastPrint=t;}
+ while(tracks.length&&t-tracks[0].t>22)tracks.shift();
+ for(const p of tracks){ctx.fillStyle='rgba(25,49,82,'+(.45*(1-(t-p.t)/22))+')';ctx.fillRect(p.x-2,p.y-1,3,2);ctx.fillRect(p.x+2,p.y+2,2,1);}
+ if(!catAtlas.complete||!catAtlas.naturalWidth)return;
+ ctx.save();ctx.translate(x,y);if(inbound)ctx.scale(-1,1);
+ ctx.imageSmoothingEnabled=false;
+ const w=48,h=42;
+ ctx.drawImage(catAtlas,frame*64,row*56,64,56,-w/2,-h,w,h);
  ctx.restore();
 }
 function render(now){const dt=last?Math.min((now-last)/1000,.05):0;last=now;if(!paused)t+=dt;ctx.clearRect(0,0,W,H);
